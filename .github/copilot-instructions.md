@@ -1,0 +1,11 @@
+- Stack: Python 3.9+, FastAPI, OpenAI SDK (async), pydantic/pydantic-settings, structlog, tenacity, pytest.
+- Entry: app/main.py (FastAPI app). Agent loop: app/agent.py. Tools & registry: app/tools/*.py and app/tools/registry.py. Settings: app/config.py. Mocks: app/mocks.py.
+- Default model: gpt-5.1-codex-max. Tool calling enabled with tool_choice=auto and max rounds from MAX_TOOL_ROUNDS env.
+- Mock mode: MOCK_MODE=true (default) uses MockAsyncOpenAI for demos without API key. MOCK_MODE=false requires OPENAI_API_KEY.
+- Env: Optional OPENAI_API_KEY (required if MOCK_MODE=false). Optional OPENAI_MODEL, MAX_TOOL_ROUNDS, DISABLED_TOOLS (comma list), PORT, LOG_LEVEL, MOCK_MODE. Sample in .env.example.
+- Run: make venv && make dev to install. make run to start uvicorn app.main:app --reload on PORT. Tests: make test (pytest). No front-end; use curl or HTTP client.
+- API: POST /chat {prompt, model?, disable_tools?} -> ChatResponse. GET /tools lists tools with schemas. GET /health for liveness.
+- Tools: get_weather (mock forecast), task_manager (add/list/clear with shared AgentContext tasks), knowledge_search (token overlap), rag_search (token-overlap retrieval over tiny corpus). Handlers are async and receive args + ctx; parameters are JSONSchema objects.
+- Add a tool: create app/tools/<name>.py returning (ToolDefinition, handler); append in app/tools/registry.py. Keep schemas minimal and responses JSON-serializable.
+- Logging: structlog logger names "agent" and "api". Keep replies concise; avoid verbose prose in agent replies.
+- Testing: prefer pytest + asyncio markers; unit tests live in tests/. Keep fast, no external I/O.

@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Analysis Dashboard</title>
+    
+    <!-- Material Design CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+            --border-color: #30363d;
+            --accent-purple: #8b5cf6;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .app-bar {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            padding: 16px 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-bar h1 {
+            font-size: 24px;
+            font-weight: 500;
+        }
+
+        .streaming-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .streaming-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 12px;
+            max-width: 600px;
+            margin: 24px auto;
+            padding: 0 24px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            font-size: 16px;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .search-btn {
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .price-header {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        .price-header h2 {
+            font-size: 32px;
+            font-weight: 300;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .price-main {
+            font-size: 48px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .price-change {
+            font-size: 20px;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .price-change.positive {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+        }
+
+        .price-change.negative {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(139, 92, 246, 0.2);
+            border-color: var(--accent-purple);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        .card-title .material-icons {
+            color: var(--accent-purple);
+        }
+            color: #667eea;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .sentiment-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .sentiment-bullish {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+        }
+
+        .sentiment-bearish {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+        }
+
+        .sentiment-neutral {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--accent-orange);
+        }
+
+        .news-item {
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .news-item:hover {
+            background: var(--bg-tertiary);
+            margin: 0 -16px;
+            padding: 16px;
+            border-radius: 8px;
+        }
+
+        .news-item:last-child {
+            border-bottom: none;
+        }
+
+        .news-title {
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .news-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 16px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .loading .spinner {
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--accent-purple);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .option-metric {
+            text-align: center;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .option-metric-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .option-metric-value {
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .holder-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .holder-item:last-child {
+            border-bottom: none;
+        }
+
+        .holder-name {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .mm-signal-list {
+            margin-top: 16px;
+        }
+
+        .mm-signal-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-purple);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-purple);
+            color: var(--text-primary);
+        }
+
+        .mm-signal-item.bearish {
+            border-left-color: var(--accent-red);
+        }
+
+        .mm-signal-item.bullish {
+            border-left-color: var(--accent-green);
+        }
+
+        .mm-interpretation {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            line-height: 1.8;
+            font-size: 14px;
+        }
+        
+        .mm-interpretation strong {
+            color: var(--accent-purple);
+            font-weight: 600;
+        }
+        
+        .mm-interpretation h2 {
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .mm-price-prediction {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .mm-price-card {
+            background: var(--bg-tertiary);
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .mm-price-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .mm-price-value {
+            font-size: 28px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .holder-shares {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            margin-bottom: -2px;
+        }
+
+        .tab-btn.active {
+            color: var(--accent-purple);
+            border-bottom-color: var(--accent-purple);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-bar">
+        <h1>Stock Analysis Dashboard</h1>
+    </div>
+
+    <div class="search-bar">
+        <input type="text" class="search-input" id="tickerInput" placeholder="Enter stock ticker (e.g., AAPL, TSLA, LAES)" value="LAES" onkeypress="if(event.key==='Enter') analyzeStockFast()">
+        <button class="search-btn" onclick="analyzeStockFast()">
+            <span class="material-icons" style="vertical-align: middle; margin-right: 4px;">search</span>
+            Analyze
+        </button>
+    </div>
+
+    <div class="container">
+        <div id="loadingState" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <div>Loading comprehensive analysis...</div>
+        </div>
+
+        <div id="dashboardContent" style="display: none;">
+            <!-- Price Header -->
+            <div class="price-header">
+                <h2 id="stockName">Loading...</h2>
+                <div class="price-main" id="currentPrice">$0.00</div>
+                <div class="price-change" id="priceChange">+$0.00 (0.00%)</div>
+            </div>
+
+            <!-- Quick Stats Grid -->
+            <div class="grid">
+                <!-- Price Data Card -->
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-icons">show_chart</span>
+                        Today's Trading
+                    </div>
+                    <div id="priceStats"></div>
+                </div>
+
+                <!-- Historical Summary -->
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-icons">history</span>
+                        Historical Range
+                    </div>
+                    <div id="histStats"></div>
+                </div>
+
+                <!-- Fundamentals -->
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-icons">account_balance</span>
+                        Key Fundamentals
+                    </div>
+                    <div id="fundamentals"></div>
+                </div>
+            </div>
+
+            <!-- Price Chart -->
+            <div class="card full-width">
+                <div class="card-title">
+                    <span class="material-icons">trending_up</span>
+                    Price History
+                </div>
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Technical Analysis -->
+            <div class="card full-width">
+                <div class="card-title">
+                    <span class="material-icons">analytics</span>
+                    Technical Analysis
+                </div>
+                <div class="tab-buttons">
+                    <button class="tab-btn active" onclick="switchTab('1hr')">1 Hour</button>
+                    <button class="tab-btn" onclick="switchTab('4hr')">4 Hour</button>
+                    <button class="tab-btn" onclick="switchTab('1day')">Daily</button>
+                </div>
+                <div id="technicalAnalysis"></div>
+            </div>
+
+            <!-- Options Flow -->
+            <div class="card full-width">
+                <div class="card-title">
+                    <span class="material-icons">flash_on</span>
+                    Options Flow Analysis
+                </div>
+                <div id="optionsFlow"></div>
+            </div>
+
+            <!-- Market Maker Price Analysis -->
+            <div class="card full-width">
+                <div class="card-title">
+                    <span class="material-icons">account_balance_wallet</span>
+                    Market Maker Price Analysis
+                </div>
+                <div id="marketMakerAnalysis"></div>
+            </div>
+
+            <!-- News & Institutional Holders -->
+            <div class="grid">
+                <!-- News -->
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-icons">newspaper</span>
+                        Recent News
+                    </div>
+                    <div id="newsSection"></div>
+                </div>
+
+                <!-- Institutional Holders -->
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-icons">business</span>
+                        Top Institutional Holders
+                    </div>
+                    <div id="holdersSection"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = '1hr';
+        let chartData = {};
+        let priceChartInstance = null; // Store chart instance
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTechnicalAnalysis();
+        }
+
+        async function analyzeStock() {
+            const ticker = document.getElementById('tickerInput').value.toUpperCase();
+            if (!ticker) return;
+
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('dashboardContent').style.display = 'none';
+
+            try {
+                // Call all MCP tools
+                const [priceData, newsData, analysisData, chartData, optionsData, holdersData] = await Promise.all([
+                    callTool('get_stock_price', { ticker, period: '6mo' }),
+                    callTool('get_stock_news', { ticker }),
+                    callTool('analyze_stock', { ticker }),
+                    callTool('analyze_chart', { ticker }),
+                    callTool('analyze_options_flow', { ticker }),
+                    callTool('get_institutional_holders', { ticker })
+                ]);
+
+                // Store data globally
+                window.stockData = {
+                    price: priceData,
+                    news: newsData,
+                    analysis: analysisData,
+                    chart: chartData,
+                    options: optionsData,
+                    holders: holdersData
+                };
+
+                renderDashboard();
+                
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                alert('Error fetching stock data. Please try again.');
+                document.getElementById('loadingState').style.display = 'none';
+            }
+        }
+
+        async function callTool(toolName, args) {
+            const response = await fetch(`/api/tool/${toolName}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(args)
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Failed to call ${toolName}`);
+            }
+            
+            return await response.json();
+        }
+
+        async function analyzeStockFast() {
+            // Use the combined endpoint for faster loading
+            const ticker = document.getElementById('tickerInput').value.toUpperCase();
+            if (!ticker) {
+                alert('Please enter a stock ticker');
+                return;
+            }
+
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('dashboardContent').style.display = 'none';
+
+            try {
+                const response = await fetch(`/api/analyze/${ticker}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Check if any of the required data has errors
+                if (data.price?.error || data.options?.error) {
+                    throw new Error(data.price?.error || data.options?.error || 'Invalid data received');
+                }
+                
+                window.stockData = data;
+                
+                // Show dashboard first before rendering charts
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+                
+                // Render dashboard after showing it
+                renderDashboard();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                document.getElementById('loadingState').style.display = 'none';
+                alert(`Error fetching stock data for ${ticker}: ${error.message}\n\nPlease check:\n- Stock ticker is valid\n- Server is running\n- You have internet connection`);
+            }
+        }
+
+        function renderDashboard() {
+            const { price, news, analysis, chart, options, holders } = window.stockData;
+
+            // Render price header
+            document.getElementById('stockName').textContent = `${price.ticker} - ${analysis.analysis?.company_name || price.ticker}`;
+            document.getElementById('currentPrice').textContent = `$${price.price_data.current_price.toFixed(2)}`;
+            
+            const change = price.price_data.change;
+            const changePct = price.price_data.change_percent;
+            const changeEl = document.getElementById('priceChange');
+            changeEl.textContent = `${change >= 0 ? '+' : ''}$${change.toFixed(2)} (${changePct >= 0 ? '+' : ''}${changePct.toFixed(2)}%)`;
+            changeEl.className = `price-change ${change >= 0 ? 'positive' : 'negative'}`;
+
+            // Render price stats
+            renderPriceStats(price);
+            
+            // Render historical stats
+            renderHistStats(price);
+            
+            // Render fundamentals
+            renderFundamentals(analysis);
+            
+            // Render price chart
+            renderPriceChart(price);
+            
+            // Render technical analysis
+            window.chartData = chart;
+            renderTechnicalAnalysis();
+            
+            // Render options flow
+            renderOptionsFlow(options);
+            
+            // Render market maker analysis
+            renderMarketMakerAnalysis(options, price);
+            
+            // Render news
+            renderNews(news);
+            
+            // Render holders
+            renderHolders(holders);
+        }
+
+        function renderPriceStats(price) {
+            const html = `
+                <div class="stat-row">
+                    <span class="stat-label">Open</span>
+                    <span class="stat-value">$${price.price_data.open.toFixed(2)}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">High</span>
+                    <span class="stat-value">$${price.price_data.high.toFixed(2)}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Low</span>
+                    <span class="stat-value">$${price.price_data.low.toFixed(2)}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Volume</span>
+                    <span class="stat-value">${(price.price_data.volume / 1000000).toFixed(2)}M</span>
+                </div>
+            `;
+            document.getElementById('priceStats').innerHTML = html;
+        }
+
+        function renderHistStats(price) {
+            const html = `
+                <div class="stat-row">
+                    <span class="stat-label">Period High</span>
+                    <span class="stat-value">$${price.historical_summary.period_high.toFixed(2)}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Period Low</span>
+                    <span class="stat-value">$${price.historical_summary.period_low.toFixed(2)}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Avg Volume</span>
+                    <span class="stat-value">${(price.historical_summary.avg_volume / 1000000).toFixed(2)}M</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Data Points</span>
+                    <span class="stat-value">${price.historical_summary.data_points} days</span>
+                </div>
+            `;
+            document.getElementById('histStats').innerHTML = html;
+        }
+
+        function renderFundamentals(analysis) {
+            if (!analysis.analysis) {
+                document.getElementById('fundamentals').innerHTML = '<p class="stat-label">No fundamental data available</p>';
+                return;
+            }
+            
+            const a = analysis.analysis;
+            const html = `
+                <div class="stat-row">
+                    <span class="stat-label">Market Cap</span>
+                    <span class="stat-value">${a.market_cap || 'N/A'}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">P/E Ratio</span>
+                    <span class="stat-value">${a.pe_ratio || 'N/A'}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">EPS</span>
+                    <span class="stat-value">${a.eps || 'N/A'}</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Sector</span>
+                    <span class="stat-value">${a.sector || 'N/A'}</span>
+                </div>
+            `;
+            document.getElementById('fundamentals').innerHTML = html;
+        }
+
+        function renderPriceChart(price) {
+            try {
+                console.log('renderPriceChart called', price);
+                
+                // Check if Chart is available
+                if (typeof Chart === 'undefined') {
+                    console.error('Chart.js not loaded!');
+                    document.getElementById('priceChart').parentElement.innerHTML = '<p class="stat-label" style="text-align: center; padding: 40px;">Chart.js library not loaded</p>';
+                    return;
+                }
+                
+                const canvas = document.getElementById('priceChart');
+                if (!canvas) {
+                    console.error('Canvas element not found');
+                    return;
+                }
+                
+                const ctx = canvas.getContext('2d');
+                
+                // Destroy existing chart if it exists
+                if (priceChartInstance) {
+                    priceChartInstance.destroy();
+                    priceChartInstance = null;
+                }
+                
+                // Validate data
+                if (!price || !price.recent_history || price.recent_history.length === 0) {
+                    console.error('No recent_history data available for chart');
+                    canvas.parentElement.innerHTML = '<p class="stat-label" style="text-align: center; padding: 40px;">No price history data available</p>';
+                    return;
+                }
+                
+                console.log('Chart data points:', price.recent_history.length);
+                
+                const labels = price.recent_history.map(d => d.date);
+                const prices = price.recent_history.map(d => d.close);
+                
+                priceChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Close Price',
+                            data: prices,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { 
+                                display: false,
+                                labels: { color: '#c9d1d9' }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                grid: { color: '#30363d' },
+                                ticks: { color: '#8b949e' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#8b949e' }
+                            }
+                        }
+                    }
+                });
+                
+                console.log('Chart created successfully', priceChartInstance);
+            } catch (error) {
+                console.error('Error rendering price chart:', error);
+                console.error('Price data:', price);
+                const canvas = document.getElementById('priceChart');
+                if (canvas && canvas.parentElement) {
+                    canvas.parentElement.innerHTML = `<p class="stat-label" style="text-align: center; padding: 40px; color: #ef4444;">Error: ${error.message}</p>`;
+                }
+            }
+        }
+
+        function renderTechnicalAnalysis() {
+            const chart = window.chartData;
+            if (!chart || !chart.timeframe_analysis) {
+                document.getElementById('technicalAnalysis').innerHTML = '<p class="stat-label">No technical data available</p>';
+                return;
+            }
+
+            const timeframe = chart.timeframe_analysis[currentTab];
+            if (!timeframe || timeframe.error) {
+                document.getElementById('technicalAnalysis').innerHTML = `<p class="stat-label">${timeframe?.error || 'No data for this timeframe'}</p>`;
+                return;
+            }
+
+            const getSentimentClass = (signal) => {
+                if (signal > 0) return 'sentiment-bullish';
+                if (signal < 0) return 'sentiment-bearish';
+                return 'sentiment-neutral';
+            };
+
+            const formatValue = (value, decimals = 2) => {
+                if (value === null || value === undefined || value === 'N/A') return 'N/A';
+                if (typeof value === 'number') return value.toFixed(decimals);
+                return value;
+            };
+
+            const indicators = timeframe.technical_indicators || {};
+            const macd = indicators.macd || {};
+            const stoch = indicators.stochastic || {};
+            const ma = indicators.moving_averages || {};
+
+            let html = `
+                <div class="stat-row">
+                    <span class="stat-label">Market Trend</span>
+                    <span class="stat-value sentiment-badge ${getSentimentClass(timeframe.signal_count.bullish - timeframe.signal_count.bearish)}">
+                        ${timeframe.trend || 'Neutral'}
+                    </span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Sentiment</span>
+                    <span class="stat-value">
+                        <span class="sentiment-badge ${timeframe.sentiment === 'Bullish' ? 'sentiment-bullish' : timeframe.sentiment === 'Bearish' ? 'sentiment-bearish' : 'sentiment-neutral'}">
+                            ${timeframe.sentiment} (${timeframe.confidence}% confidence)
+                        </span>
+                    </span>
+                </div>
+            `;
+
+            // RSI with interpretation
+            if (indicators.rsi !== null && indicators.rsi !== undefined) {
+                const rsiValue = indicators.rsi;
+                let rsiClass = 'sentiment-neutral';
+                let rsiText = 'Normal';
+                if (rsiValue > 70) {
+                    rsiClass = 'sentiment-bearish';
+                    rsiText = 'Overbought';
+                } else if (rsiValue < 30) {
+                    rsiClass = 'sentiment-bullish';
+                    rsiText = 'Oversold';
+                }
+                
+                html += `
+                    <div class="stat-row">
+                        <span class="stat-label">RSI (14)</span>
+                        <span class="stat-value">
+                            <span class="sentiment-badge ${rsiClass}">${rsiValue.toFixed(2)}</span>
+                            <span style="font-size: 12px; color: var(--text-secondary); margin-left: 8px;">${rsiText}</span>
+                        </span>
+                    </div>
+                `;
+            }
+
+            // MACD with histogram
+            if (macd.macd_line !== null && macd.signal_line !== null) {
+                const histClass = macd.histogram > 0 ? 'sentiment-bullish' : 'sentiment-bearish';
+                html += `
+                    <div class="stat-row">
+                        <span class="stat-label">MACD</span>
+                        <span class="stat-value">
+                            <span class="sentiment-badge ${histClass}">Histogram: ${formatValue(macd.histogram, 3)}</span>
+                            <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">Line: ${formatValue(macd.macd_line, 2)} | Signal: ${formatValue(macd.signal_line, 2)}</span>
+                        </span>
+                    </div>
+                `;
+            }
+
+            // Stochastic
+            if (stoch.k !== null && stoch.d !== null) {
+                let stochClass = 'sentiment-neutral';
+                let stochText = '';
+                if (stoch.k < 20) {
+                    stochClass = 'sentiment-bullish';
+                    stochText = 'Oversold';
+                } else if (stoch.k > 80) {
+                    stochClass = 'sentiment-bearish';
+                    stochText = 'Overbought';
+                }
+                
+                html += `
+                    <div class="stat-row">
+                        <span class="stat-label">Stochastic</span>
+                        <span class="stat-value">
+                            <span class="sentiment-badge ${stochClass}">K: ${formatValue(stoch.k)} | D: ${formatValue(stoch.d)}</span>
+                            ${stochText ? `<span style="font-size: 12px; color: var(--text-secondary); margin-left: 8px;">${stochText}</span>` : ''}
+                        </span>
+                    </div>
+                `;
+            }
+
+            // Moving Averages
+            const maValues = Object.entries(ma).filter(([k, v]) => v !== null);
+            if (maValues.length > 0) {
+                html += `
+                    <div class="stat-row">
+                        <span class="stat-label">Moving Averages</span>
+                        <span class="stat-value" style="font-size: 12px;">
+                            ${maValues.map(([key, val]) => `${key.toUpperCase().replace('_', '')}: $${formatValue(val)}`).join(' | ')}
+                        </span>
+                    </div>
+                `;
+            }
+
+            // ATR for volatility
+            if (indicators.atr !== null && indicators.atr !== undefined) {
+                html += `
+                    <div class="stat-row">
+                        <span class="stat-label">Volatility (ATR)</span>
+                        <span class="stat-value">${formatValue(indicators.atr)}</span>
+                    </div>
+                `;
+            }
+
+            // Signal counts
+            html += `
+                <div class="stat-row">
+                    <span class="stat-label">Signal Summary</span>
+                    <span class="stat-value">
+                        <span class="sentiment-badge sentiment-bullish">${timeframe.signal_count.bullish} Bullish</span>
+                        <span class="sentiment-badge sentiment-bearish">${timeframe.signal_count.bearish} Bearish</span>
+                    </span>
+                </div>
+            `;
+
+            document.getElementById('technicalAnalysis').innerHTML = html;
+        }
+
+        function renderOptionsFlow(options) {
+            if (!options || options.error) {
+                document.getElementById('optionsFlow').innerHTML = '<p class="stat-label">No options data available</p>';
+                return;
+            }
+
+            const metrics = options.overall_metrics;
+            const html = `
+                <div class="options-grid">
+                    <div class="option-metric">
+                        <div class="option-metric-label">Put/Call Ratio</div>
+                        <div class="option-metric-value">${metrics.put_call_ratio.toFixed(2)}</div>
+                    </div>
+                    <div class="option-metric">
+                        <div class="option-metric-label">Call Volume</div>
+                        <div class="option-metric-value">${metrics.total_call_volume.toLocaleString()}</div>
+                    </div>
+                    <div class="option-metric">
+                        <div class="option-metric-label">Put Volume</div>
+                        <div class="option-metric-value">${metrics.total_put_volume.toLocaleString()}</div>
+                    </div>
+                    <div class="option-metric">
+                        <div class="option-metric-label">Sentiment</div>
+                        <div class="option-metric-value">
+                            <span class="sentiment-badge ${metrics.sentiment.includes('BULLISH') ? 'sentiment-bullish' : 'sentiment-bearish'}">
+                                ${metrics.sentiment}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 16px;">
+                    <div class="stat-label">Analyzed Expirations: ${options.analyzed_expirations.join(', ')}</div>
+                </div>
+            `;
+            document.getElementById('optionsFlow').innerHTML = html;
+        }
+
+        function renderMarketMakerAnalysis(options, price) {
+            if (!options || options.error) {
+                document.getElementById('marketMakerAnalysis').innerHTML = '<p class="stat-label">No market maker data available</p>';
+                return;
+            }
+
+            const currentPrice = price.price_data.current_price;
+            const mmAnalysis = options.mm_manipulation_analysis || {};
+            const mmSignals = options.market_maker_signals || [];
+            const insiderSignals = options.potential_insider_activity || [];
+            const metrics = options.overall_metrics;
+
+            // Use new MM analysis data if available
+            const strategy = mmAnalysis.strategy || 'UNKNOWN';
+            const confidence = mmAnalysis.confidence || 'Low';
+            const reasoning = mmAnalysis.reasoning || [];
+            const priceTargets = mmAnalysis.price_targets || {};
+            const timing = mmAnalysis.timing || {};
+            const riskFactors = mmAnalysis.risk_factors || [];
+            const summary = mmAnalysis.summary || '';
+
+            // Determine display color and label based on strategy
+            let strategyColor = '#8b949e';
+            let strategyLabel = strategy.replace(/_/g, ' ');
+            
+            const strategyConfig = {
+                'SUPPRESS_UNTIL_EXPIRY': {
+                    color: '#ef4444',
+                    label: 'Price Suppression Strategy'
+                },
+                'POTENTIAL_PUMP_POST_EXPIRY': {
+                    color: '#10b981',
+                    label: 'Potential Pump After Expiry'
+                },
+                'NEUTRAL': {
+                    color: '#f59e0b',
+                    label: 'Neutral / Mixed Signals'
+                },
+                'UNKNOWN': {
+                    color: '#8b949e',
+                    label: 'Unknown Strategy'
+                },
+                'INSUFFICIENT_DATA': {
+                    color: '#8b949e',
+                    label: 'Insufficient Data'
+                },
+                'ERROR': {
+                    color: '#ef4444',
+                    label: 'Analysis Error'
+                }
+            };
+            
+            if (strategyConfig[strategy]) {
+                strategyColor = strategyConfig[strategy].color;
+                strategyLabel = strategyConfig[strategy].label;
+            }
+
+            let html = `
+                <div class="mm-interpretation">
+                    <h2 style="margin-bottom: 16px; font-size: 24px;">Market Maker Strategy Analysis</h2>
+                    <div style="background: rgba(255,255,255,0.1); padding: 16px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid ${strategyColor};">
+                        <p style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">
+                            <span style="color: ${strategyColor};">${strategyLabel}</span>
+                        </p>
+                        <p style="font-size: 14px; opacity: 0.9;">Confidence: ${confidence}</p>
+                    </div>
+            `;
+
+            // Add detailed summary if available
+            if (summary) {
+                // Summary already contains HTML tags, just insert it
+                html += `<div style="background: rgba(255,255,255,0.15); padding: 16px; border-radius: 8px; line-height: 1.8; font-size: 14px;">${summary}</div>`;
+            }
+
+            html += `</div>`;
+
+            // Price Targets Section
+            if (priceTargets.expected_range_low && priceTargets.expected_range_high) {
+                html += `
+                    <div class="mm-price-prediction">
+                        <div class="mm-price-card">
+                            <div class="mm-price-label">Current Price</div>
+                            <div class="mm-price-value">$${currentPrice.toFixed(2)}</div>
+                        </div>
+                        <div class="mm-price-card" style="border: 2px solid #ef4444;">
+                            <div class="mm-price-label">Expected Range Low</div>
+                            <div class="mm-price-value" style="color: #ef4444;">$${priceTargets.expected_range_low}</div>
+                            <div class="mm-price-label" style="margin-top: 8px;">MM Suppression Zone</div>
+                        </div>
+                        <div class="mm-price-card" style="border: 2px solid #10b981;">
+                            <div class="mm-price-label">Expected Range High</div>
+                            <div class="mm-price-value" style="color: #10b981;">$${priceTargets.expected_range_high}</div>
+                            <div class="mm-price-label" style="margin-top: 8px;">Potential Breakout</div>
+                        </div>
+                `;
+
+                if (priceTargets.mm_pain_point) {
+                    html += `
+                        <div class="mm-price-card" style="border: 2px solid #f59e0b;">
+                            <div class="mm-price-label">MM Pain Point</div>
+                            <div class="mm-price-value" style="color: #f59e0b;">$${priceTargets.mm_pain_point}</div>
+                            <div class="mm-price-label" style="margin-top: 8px;">Highest Call OI</div>
+                        </div>
+                    `;
+                }
+
+                html += `</div>`;
+            }
+
+            // Timing Analysis
+            if (timing.pre_expiry || timing.post_expiry) {
+                html += `
+                    <div style="margin-top: 24px; padding: 16px; background: var(--bg-tertiary); border-radius: 8px; border: 1px solid var(--border-color);">
+                        <h4 style="margin-bottom: 12px; color: var(--text-primary);">
+                            Expected Timeline
+                        </h4>
+                        ${timing.pre_expiry ? `<p style="color: var(--text-secondary); margin-bottom: 8px;"><strong>Before Expiration:</strong> ${timing.pre_expiry}</p>` : ''}
+                        ${timing.post_expiry ? `<p style="color: var(--text-secondary);"><strong>After Expiration:</strong> ${timing.post_expiry}</p>` : ''}
+                    </div>
+                `;
+            }
+
+            // Reasoning/Evidence
+            if (reasoning.length > 0) {
+                html += '<div class="mm-signal-list" style="margin-top: 24px;">';
+                html += '<h4 style="margin-bottom: 12px; color: var(--text-primary);">Evidence & Analysis</h4>';
+                reasoning.forEach(reason => {
+                    const signalClass = reason.toLowerCase().includes('suppress') || reason.toLowerCase().includes('otm') || reason.toLowerCase().includes('lottery') ? 'bearish' : 
+                                       reason.toLowerCase().includes('pump') || reason.toLowerCase().includes('bullish') ? 'bullish' : '';
+                    html += `<div class="mm-signal-item ${signalClass}">${reason}</div>`;
+                });
+                html += '</div>';
+            }
+
+            // Risk Factors
+            if (riskFactors.length > 0) {
+                html += '<div class="mm-signal-list" style="margin-top: 24px;">';
+                html += '<h4 style="margin-bottom: 12px; color: var(--accent-red);">Risk Factors</h4>';
+                riskFactors.forEach(risk => {
+                    html += `<div class="mm-signal-item bearish">${risk}</div>`;
+                });
+                html += '</div>';
+            }
+
+            // Market Maker Signals (original data)
+            if (mmSignals.length > 0) {
+                html += '<div class="mm-signal-list" style="margin-top: 24px;">';
+                html += '<h4 style="margin-bottom: 12px; color: var(--text-primary);">Market Maker Signals</h4>';
+                mmSignals.slice(0, 5).forEach(signal => {
+                    const signalClass = signal.toLowerCase().includes('bullish') || signal.toLowerCase().includes('call') ? 'bullish' : 
+                                       signal.toLowerCase().includes('bearish') || signal.toLowerCase().includes('put') ? 'bearish' : '';
+                    html += `<div class="mm-signal-item ${signalClass}">${signal}</div>`;
+                });
+                html += '</div>';
+            }
+
+            // Insider Activity
+            if (insiderSignals.length > 0) {
+                html += '<div class="mm-signal-list" style="margin-top: 24px;">';
+                html += '<h4 style="margin-bottom: 12px; color: var(--accent-orange);">Large Block Trades</h4>';
+                insiderSignals.slice(0, 5).forEach(signal => {
+                    const signalClass = signal.toLowerCase().includes('call') ? 'bullish' : 'bearish';
+                    html += `<div class="mm-signal-item ${signalClass}">${signal}</div>`;
+                });
+                html += '</div>';
+            }
+
+            document.getElementById('marketMakerAnalysis').innerHTML = html;
+        }
+
+        function renderNews(news) {
+            if (!news.articles || news.articles.length === 0) {
+                document.getElementById('newsSection').innerHTML = '<p class="stat-label">No recent news available</p>';
+                return;
+            }
+
+            const html = news.articles.slice(0, 5).map(article => `
+                <div class="news-item" onclick="window.open('${article.link}', '_blank')">
+                    <div class="news-title">${article.headline}</div>
+                    <div class="news-meta">${article.publisher} • ${new Date(article.published_at).toLocaleDateString()}</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('newsSection').innerHTML = html;
+        }
+
+        function renderHolders(holders) {
+            if (!holders.institutional_holders || holders.institutional_holders.length === 0) {
+                document.getElementById('holdersSection').innerHTML = '<p class="stat-label">No institutional holder data available</p>';
+                return;
+            }
+
+            const html = holders.institutional_holders.slice(0, 10).map(holder => `
+                <div class="holder-item">
+                    <div>
+                        <div class="holder-name">${holder.name}</div>
+                        <div class="holder-shares">${(holder.shares / 1000000).toFixed(2)}M shares</div>
+                    </div>
+                    <div class="stat-value">$${(holder.value / 1000000).toFixed(2)}M</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('holdersSection').innerHTML = html;
+        }
+
+        // Auto-load LAES on page load
+        window.addEventListener('load', () => {
+            if (window.location.pathname === '/') {
+                analyzeStockFast();
+            }
+        });
+
+        // Fallback to individual tool calls
+        async function analyzeStock() {
+            if (typeof analyzeStockFast === 'function') {
+                return analyzeStockFast();
+            }
+            
+            const ticker = document.getElementById('tickerInput').value.toUpperCase();
+            if (!ticker) return;
+
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('dashboardContent').style.display = 'none';
+
+            try {
+                const [priceData, newsData, analysisData, chartData, optionsData, holdersData] = await Promise.all([
+                    callTool('get_stock_price', { ticker, period: '6mo' }),
+                    callTool('get_stock_news', { ticker }),
+                    callTool('analyze_stock', { ticker }),
+                    callTool('analyze_chart', { ticker }),
+                    callTool('analyze_options_flow', { ticker }),
+                    callTool('get_institutional_holders', { ticker })
+                ]);
+
+                window.stockData = {
+                    price: priceData,
+                    news: newsData,
+                    analysis: analysisData,
+                    chart: chartData,
+                    options: optionsData,
+                    holders: holdersData
+                };
+
+                renderDashboard();
+                
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                alert('Error fetching stock data. Please try again.');
+                document.getElementById('loadingState').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
